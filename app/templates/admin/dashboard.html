@@ -1,0 +1,154 @@
+{% extends "admin/base.html" %}
+{% block title %}概览 - RC ICRA 管理后台{% endblock %}
+{% block content %}
+<h2 class="mb-4">📊 系统概览</h2>
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card text-center border-primary">
+      <div class="card-body py-4"><h1 class="text-primary mb-1">{{ total_teams }}</h1><p class="mb-0 text-muted">注册队伍</p></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-success">
+      <div class="card-body py-4"><h1 class="text-success mb-1">{{ total_reservations }}</h1><p class="mb-0 text-muted">有效预约</p></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-info">
+      <div class="card-body py-4"><h1 class="text-info mb-1">{{ total_tasks }}</h1><p class="mb-0 text-muted">评测任务</p></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card text-center border-warning">
+      <div class="card-body py-4"><h1 class="text-warning mb-1">{{ machines | length }}</h1><p class="mb-0 text-muted">机器总数</p></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for machine in machines %}
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-body">
+        <h6 class="fw-bold">{{ machine.name }}</h6>
+        <p class="text-muted small mb-0">型号：{{ machine.model }} · {{ machine.tasks | length }} 个任务</p>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-body py-3">
+        <h6 class="fw-bold mb-2">📌 今日预约（{{ today.strftime('%m/%d') }}）</h6>
+        <div class="d-flex gap-3 flex-wrap">
+          <div><span class="text-primary fs-4 fw-bold">{{ today_stats.team_count }}</span> <small class="text-muted">队伍</small></div>
+          <div><span class="text-success fs-4 fw-bold">{{ today_stats.total }}</span> <small class="text-muted">任务总数</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card">
+      <div class="card-body py-3">
+        <h6 class="fw-bold mb-2">📅 明日预约（{{ tomorrow.strftime('%m/%d') }}）</h6>
+        <div class="d-flex gap-3 flex-wrap">
+          <div><span class="text-primary fs-4 fw-bold">{{ tomorrow_stats.team_count }}</span> <small class="text-muted">队伍</small></div>
+          <div><span class="text-success fs-4 fw-bold">{{ tomorrow_stats.total }}</span> <small class="text-muted">任务总数</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+  <div class="d-flex align-items-center gap-3">
+    <h5 class="mb-0">📅 预约总览（所有队伍）</h5>
+    <div class="d-flex align-items-center gap-1">
+      <a href="{{ url_for('admin.dashboard', week=week_offset - 1) }}" class="btn btn-sm btn-outline-secondary">‹ 上周</a>
+      <span class="badge bg-secondary fs-6 px-3">
+        {{ week_days[0].strftime('%m/%d') }} – {{ week_days[4].strftime('%m/%d') }}
+      </span>
+      <a href="{{ url_for('admin.dashboard', week=week_offset + 1) }}" class="btn btn-sm btn-outline-secondary">下周 ›</a>
+      {% if week_offset != 0 %}
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-primary">回本周</a>
+      {% endif %}
+    </div>
+  </div>
+  <form class="d-flex align-items-center gap-2 flex-wrap" method="get" action="{{ url_for('admin.reservations_export') }}">
+    <input type="date" name="date" class="form-control form-control-sm"
+           min="{{ week_days[0].strftime('%Y-%m-%d') }}"
+           max="{{ week_days[4].strftime('%Y-%m-%d') }}"
+           value="{{ tomorrow.strftime('%Y-%m-%d') }}"
+           required style="width:150px">
+    <button type="submit" class="btn btn-success btn-sm text-nowrap">📥 下载预约表</button>
+  </form>
+</div>
+<p class="text-muted small mb-3">按任务分组显示</p>
+<style>
+  .admin-schedule { border-collapse: collapse; font-size: .8rem; }
+  .admin-schedule th, .admin-schedule td { border: 2px solid #dee2e6 !important; min-width: 100px; }
+  .admin-schedule thead th { border-color: #495057 !important; }
+  .admin-team-label { font-size: .6rem; color: #555; line-height: 1; margin-top: 1px; text-align:center; }
+</style>
+<div class="table-responsive mb-4">
+  <table class="table table-bordered text-center align-top admin-schedule">
+    <thead class="table-dark">
+      <tr>
+        <th style="min-width:110px;width:110px">时间段</th>
+        {% for d in week_days %}
+        <th>
+          周{{ ['一','二','三','四','五'][loop.index0] }}<br>
+          <small class="fw-normal">{{ d.strftime('%m/%d') }}</small>
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for hour in time_slots %}
+      <tr>
+        <td class="text-muted fw-semibold text-center" style="vertical-align:middle">{{ hour }}:00 ~ {{ hour+2 }}:00</td>
+        {% for d in week_days %}
+          {% set slot_list = admin_res_map.get((d, hour), []) %}
+          <td class="p-1 {% if slot_list %}bg-success bg-opacity-10{% endif %}" style="max-width:0;min-height:56px">
+            {% if slot_list %}
+              <div class="d-flex flex-wrap gap-1 justify-content-center">
+              {% for r in slot_list %}
+                <div class="text-center">
+                  <span class="badge {% if r.task.difficulty == 'simple' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %} text-wrap lh-sm" style="font-size:.7rem;white-space:normal;word-break:break-all">{{ r.task.name }}</span>
+                  <div class="admin-team-label">{{ r.team.name }}</div>
+                </div>
+              {% endfor %}
+              </div>
+            {% else %}
+              <span class="text-muted opacity-25">—</span>
+            {% endif %}
+          </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h5 class="mb-3">最近预约（最新 10 条）</h5>
+<div class="table-responsive">
+  <table class="table table-sm table-hover">
+    <thead class="table-light"><tr><th>队伍</th><th>任务</th><th>机器</th><th>预约时间</th></tr></thead>
+    <tbody>
+      {% for r in recent_reservations %}
+      <tr>
+        <td>{{ r.team.name }}</td>
+        <td>{{ r.task.name }}</td>
+        <td>{{ r.task.machine.name }}</td>
+        <td>{{ r.start_time.strftime('%Y-%m-%d %H:00') }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="text-center text-muted">暂无预约</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "admin/base.html" %}
+{% block title %}队伍管理 - RC 管理后台{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>👥 队伍管理</h2>
+  <a href="{{ url_for('admin.team_create') }}" class="btn btn-success">+ 新增队伍</a>
+</div>
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead class="table-dark">
+      <tr><th>ID</th><th>队伍名称</th><th>Token</th><th>状态</th><th>有效预约</th><th>创建时间</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+      {% for team in teams %}
+      <tr>
+        <td>{{ team.id }}</td>
+        <td class="fw-bold">{{ team.name }}</td>
+        <td><code class="small text-muted">{{ team.token[:20] }}...</code></td>
+        <td>{% if team.is_active %}<span class="badge bg-success">启用</span>{% else %}<span class="badge bg-secondary">禁用</span>{% endif %}</td>
+        <td>{{ team.reservations.filter_by(status='confirmed').count() }}</td>
+        <td class="text-muted small">{{ team.created_at.strftime('%Y-%m-%d') }}</td>
+        <td>
+          <a href="{{ url_for('admin.team_edit', team_id=team.id) }}" class="btn btn-sm btn-outline-secondary">编辑</a>
+          <form method="post" action="{{ url_for('admin.team_delete', team_id=team.id) }}" class="d-inline"
+                onsubmit="return confirm('确认删除队伍「{{ team.name }}」？此操作不可撤销。')">
+            <button class="btn btn-sm btn-outline-danger">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center text-muted py-4">暂无队伍，请先添加</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

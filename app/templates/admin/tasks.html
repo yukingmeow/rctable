@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+{% block title %}任务管理 - RC ICRA 管理后台{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>📋 任务管理</h2>
+  <a href="{{ url_for('admin.task_create') }}" class="btn btn-success">+ 新增任务</a>
+</div>
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead class="table-dark">
+      <tr><th>#</th><th>任务名称</th><th>所属机器</th><th>难度</th><th>描述</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+      {% for task in tasks %}
+      <tr>
+        <td class="text-muted">{{ task.order_num }}</td>
+        <td>{{ task.name }}</td>
+        <td>{{ task.machine.name }} <small class="text-muted">({{ task.machine.model }})</small></td>
+        <td>{% if task.difficulty == 'simple' %}<span class="badge bg-info text-dark">简单</span>{% else %}<span class="badge bg-warning text-dark">中等</span>{% endif %}</td>
+        <td class="text-muted small">{{ (task.description or '-') | truncate(40) }}</td>
+        <td>
+          <a href="{{ url_for('admin.task_edit', task_id=task.id) }}" class="btn btn-sm btn-outline-secondary">编辑</a>
+          <form method="post" action="{{ url_for('admin.task_delete', task_id=task.id) }}" class="d-inline"
+                onsubmit="return confirm('确认删除任务「{{ task.name }}」？')">
+            <button class="btn btn-sm btn-outline-danger">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center text-muted py-4">暂无任务</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

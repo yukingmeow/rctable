@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}评测任务列表 - RoboChallenge ICRA 2026 真机评测预约{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>📋 评测任务列表</h2>
+  <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">← 返回主页</a>
+</div>
+<div class="table-responsive">
+  <table class="table table-bordered table-hover align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th style="width:5%">#</th>
+        <th style="width:40%">任务名称</th>
+        <th style="width:25%">所用机器</th>
+        <th style="width:15%">难度</th>
+        <th style="width:15%">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for task in tasks %}
+        <tr {% if task.id in booked_task_ids %}class="table-success"{% endif %}>
+          <td class="text-muted small">{{ task.order_num }}</td>
+          <td>{{ task.name }}</td>
+          <td class="text-muted small">{{ task.machine.name }} <span class="badge bg-secondary ms-1">{{ task.machine.model }}</span></td>
+          <td>
+            {% if task.difficulty == 'simple' %}
+              <span class="badge bg-info text-dark">简单任务</span>
+            {% else %}
+              <span class="badge bg-warning text-dark">中等任务</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if task.id in booked_task_ids %}
+              <span class="badge bg-success fs-6">✓ 已预约</span>
+            {% else %}
+              <a href="{{ url_for('reservation.create', task_id=task.id) }}"
+                 class="btn btn-sm btn-primary">预约此任务</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

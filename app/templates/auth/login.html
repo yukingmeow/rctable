@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}队伍登录 - RoboChallenge CVPR 2026 真机评测预约{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+        <h3 class="card-title text-center mb-1">🤖 RC 真机评测预约</h3>
+        <p class="text-muted text-center small mb-4">请输入您的队伍 Token 进入预约系统</p>
+        <form method="post">
+          <div class="mb-3">
+            <label class="form-label fw-bold">队伍 Token</label>
+            <input type="text" name="token" class="form-control form-control-lg"
+                   placeholder="粘贴您的 Token..." required autofocus/>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 btn-lg">进入预约系统</button>
+        </form>
+        <hr/>
+        <p class="text-center small text-muted mb-0">
+          管理员？<a href="{{ url_for('admin.login') }}">前往管理后台</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

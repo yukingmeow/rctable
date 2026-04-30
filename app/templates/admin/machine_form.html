@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if machine %}编辑机器{% else %}新增机器{% endif %} - RC ICRA 管理后台{% endblock %}
+{% block content %}
+<div class="row"><div class="col-md-5">
+  <h2>{% if machine %}编辑机器{% else %}新增机器{% endif %}</h2>
+  <form method="post" class="mt-3">
+    <div class="mb-3">
+      <label class="form-label">机器名称</label>
+      <input type="text" name="name" class="form-control" required value="{{ machine.name if machine else '' }}"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">机器型号</label>
+      <input type="text" name="model" class="form-control" required value="{{ machine.model if machine else 'G2' }}"/>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">描述</label>
+      <textarea name="description" class="form-control" rows="3">{{ machine.description if machine else '' }}</textarea>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">保存</button>
+      <a href="{{ url_for('admin.machines') }}" class="btn btn-outline-secondary">取消</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

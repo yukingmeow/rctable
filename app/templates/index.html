@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}首页 - RoboChallenge ICRA 2026 真机评测预约{% endblock %}
+{% block content %}
+
+{% set simple_task = all_tasks | selectattr('difficulty', 'equalto', 'simple') | list | first %}
+{% set medium_task = all_tasks | selectattr('difficulty', 'equalto', 'medium') | list | first %}
+
+<div class="alert alert-info alert-dismissible mb-4" role="alert">
+  <strong>📋 预约须知</strong>
+  <a class="ms-2 small" data-bs-toggle="collapse" href="#rulesCollapse" role="button">展开/收起</a>
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  <div class="collapse mt-2" id="rulesCollapse">
+    <ul class="mb-0 small">
+      <li><strong>预约窗口：</strong>每天 {{ booking_window_start }}:00–{{ booking_window_end }}:00（北京时间），当明天为工作日时开放预约与取消；若明天非工作日则不开放。</li>
+      <li><strong>任务规则：</strong>同一时段只能预约一个任务，且每台机器同一时段只能一个队伍使用。</li>
+      <li><strong>配额限制：</strong>每支队伍共有 {{ max_quota }} 个配额，用完后无法继续预约。</li>
+      <li><strong>节假日安排：</strong>5/1–5/5 为劳动节假期，不可预约；5/9（周六）为调休工作日，正常开放预约；最后评测日为 5/25，5/24 为最后预约日，之后系统关闭预约。</li>
+      <li><strong>恶意预约：</strong>如发现参赛队伍恶意利用漏洞获取真机预约机会，组委会将视情节采取处罚措施。</li>
+      <li><strong>流单处理：</strong>因队伍自身原因（代码报错、超时 20 分钟、失联等）导致时段空置，视同已执行并扣除配额。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="row mb-4">
+  <div class="col-12 mb-3">
+    <h2>欢迎，{{ team.name }} 👋</h2>
+  </div>
+  <div class="col-md-3 mb-3">
+    <div class="card border-primary text-center">
+      <div class="card-body py-4">
+        <h1 class="text-primary mb-1">{{ total_reservations }}</h1>
+        <p class="mb-0 text-muted">已用配额</p>
+        <small class="text-muted">共 {{ max_quota }} 个，剩余 {{ max_quota - total_reservations }}</small>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-9 mb-3">
+    <div class="card h-100">
+      <div class="card-body d-flex flex-column justify-content-center gap-2">
+        {% if not can_book %}
+        <div class="alert alert-secondary mb-0 py-2 small">
+          ⏰ 当前不在预约窗口（每天 {{ booking_window_start }}:00–{{ booking_window_end }}:00，且明天需为工作日），无法预约或取消
+        </div>
+        {% else %}
+        <div class="alert alert-success mb-0 py-3 fs-6">
+          <div class="fw-semibold mb-1">✅ 预约窗口开放中，可预约明天
+            {% for d in bookable_dates %}<strong>（{{ d.strftime('%m/%d') }}）</strong>{% endfor %}
+            的时段
+          </div>
+          <div class="small mb-0">剩余配额：<strong>{{ max_quota - total_reservations }}</strong> 个</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<h4 class="mb-1">📅 本周预约表</h4>
+<p class="text-muted small mb-3">
+  点击「+ 预约」选择任务类型，点击「取消」撤销已有预约
+</p>
+<style>
+  .schedule-table { border-collapse: collapse; }
+  .schedule-table th, .schedule-table td { border: 2px solid #dee2e6 !important; }
+  .schedule-table thead th { border-color: #495057 !important; }
+</style>
+<div class="table-responsive">
+  <table class="table table-bordered text-center align-middle schedule-table">
+    <thead class="table-dark">
+      <tr>
+        <th style="width:110px;min-width:110px">时间段</th>
+        {% for d in week_days %}
+        <th style="width:18%;min-width:100px">
+          周{{ ['一','二','三','四','五','六'][loop.index0] }}<br>
+          <small class="fw-normal">{{ d.strftime('%m/%d') }}</small>
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for hour in time_slots %}
+      <tr>
+        <td class="text-muted fw-semibold">{{ hour }}:00 ~ {{ hour + 2 }}:00</td>
+        {% for d in week_days %}
+          {% set slot_list = res_map.get((d, hour), []) %}
+          {% set slot_key = d.strftime('%Y-%m-%d') ~ '_' ~ hour %}
+          {% set team_booked = team_booked_slots.get(slot_key, false) %}
+          {% set is_bookable = can_book and (d in bookable_dates) %}
+          <td class="p-1 {% if slot_list %}bg-success bg-opacity-10{% endif %}" style="max-width:0;min-height:60px;vertical-align:top">
+            {% for r in slot_list %}
+              <div class="mb-1">
+                <span class="badge {% if r.task.difficulty == 'simple' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %} text-wrap lh-sm" style="font-size:.75rem;white-space:normal;word-break:break-all">{{ r.task.name }}</span>
+                <div style="font-size:.65rem;color:#6c757d">{{ r.task.machine.name }}</div>
+                {% if is_bookable %}
+                <form method="post" action="{{ url_for('reservation.delete', res_id=r.id) }}"
+                      onsubmit="return confirm('确认取消「{{ r.task.name }}」的预约？')">
+                  <button class="btn btn-outline-danger btn-sm mt-1" style="font-size:.65rem;padding:1px 6px">取消</button>
+                </form>
+                {% endif %}
+              </div>
+            {% endfor %}
+            {% if is_bookable and not team_booked and total_reservations < max_quota %}
+              <div class="mt-1">
+                <button type="button" class="btn btn-outline-success btn-sm"
+                        style="font-size:.7rem;padding:2px 8px"
+                        data-bs-toggle="modal" data-bs-target="#bookingModal"
+                        data-date="{{ d.strftime('%Y-%m-%d') }}" data-hour="{{ hour }}">
+                  + 预约
+                </button>
+              </div>
+            {% elif is_bookable and team_booked and not slot_list %}
+              <span class="text-muted small">已在此时段预约</span>
+            {% endif %}
+          </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- 任务选择弹窗 -->
+<div class="modal fade" id="bookingModal" tabindex="-1" aria-labelledby="bookingModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="bookingModalLabel">选择评测任务</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted mb-4" id="modalSlotInfo"></p>
+        <div class="d-flex gap-3">
+          {% if simple_task %}
+          <form method="post" id="simpleForm"
+                action="{{ url_for('reservation.create', task_id=simple_task.id) }}"
+                class="flex-fill">
+            <input type="hidden" name="start_time" id="simpleStartTime">
+            <button type="submit" class="btn btn-info w-100 py-4">
+              <div class="fs-5 fw-bold">🟢 简单任务</div>
+              <div class="small mt-2 opacity-75">取一个物品</div>
+              <div class="small opacity-75">机器：{{ simple_task.machine.name }}</div>
+            </button>
+          </form>
+          {% endif %}
+          {% if medium_task %}
+          <form method="post" id="mediumForm"
+                action="{{ url_for('reservation.create', task_id=medium_task.id) }}"
+                class="flex-fill">
+            <input type="hidden" name="start_time" id="mediumStartTime">
+            <button type="submit" class="btn btn-warning w-100 py-4">
+              <div class="fs-5 fw-bold">🟡 中等任务</div>
+              <div class="small mt-2 opacity-75">取两个物品</div>
+              <div class="small opacity-75">机器：{{ medium_task.machine.name }}</div>
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('bookingModal').addEventListener('show.bs.modal', function(event) {
+  const btn = event.relatedTarget;
+  const d = btn.dataset.date;
+  const h = String(btn.dataset.hour).padStart(2, '0');
+  const startTime = d + 'T' + h + ':00';
+  document.getElementById('modalSlotInfo').textContent = '预约时段：' + d + '  ' + h + ':00 ~ ' + (parseInt(h) + 2) + ':00';
+  const si = document.getElementById('simpleStartTime');
+  const mi = document.getElementById('mediumStartTime');
+  if (si) si.value = startTime;
+  if (mi) mi.value = startTime;
+});
+</script>
+{% endblock %}
