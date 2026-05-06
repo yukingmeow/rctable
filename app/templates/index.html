@@ -90,7 +90,6 @@
             {% for r in slot_list %}
               <div class="mb-1">
                 <span class="badge {% if r.task.difficulty == 'simple' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %} text-wrap lh-sm" style="font-size:.75rem;white-space:normal;word-break:break-all">{{ r.task.name }}</span>
-                <div style="font-size:.65rem;color:#6c757d">{{ r.task.machine.name }}</div>
                 {% if is_bookable %}
                 <form method="post" action="{{ url_for('reservation.delete', res_id=r.id) }}"
                       onsubmit="return confirm('确认取消「{{ r.task.name }}」的预约？')">
