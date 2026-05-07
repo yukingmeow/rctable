@@ -87,6 +87,14 @@ def dashboard():
 
     time_slots = [10, 13, 15, 17]
     all_teams = Team.query.filter_by(is_active=True).order_by(Team.name).all()
+    booked_teams = (
+        Team.query
+        .join(Reservation, Reservation.team_id == Team.id)
+        .filter(Reservation.status == "confirmed")
+        .order_by(Team.name)
+        .distinct()
+        .all()
+    )
 
     def _day_stats(target_date):
         d_start = datetime.combine(target_date, datetime.min.time())
@@ -115,6 +123,7 @@ def dashboard():
         time_slots=time_slots,
         admin_res_map=admin_res_map,
         all_teams=all_teams,
+        booked_teams=booked_teams,
         tomorrow=tomorrow,
         today=today,
         today_stats=today_stats,

@@ -85,7 +85,7 @@
            required style="width:150px">
     <select name="team_id" class="form-select form-select-sm" style="width:160px">
       <option value="">所有队伍</option>
-      {% for t in all_teams %}
+      {% for t in booked_teams %}
       <option value="{{ t.id }}">{{ t.name }}</option>
       {% endfor %}
     </select>
