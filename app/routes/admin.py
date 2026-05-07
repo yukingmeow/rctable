@@ -66,6 +66,10 @@ def dashboard():
         monday += timedelta(weeks=1)
     monday += timedelta(weeks=week_offset)
     week_days = [monday + timedelta(days=i) for i in range(5)]
+    from app.routes.reservation import SPECIAL_WORKDAYS
+    saturday = monday + timedelta(days=5)
+    if saturday in SPECIAL_WORKDAYS:
+        week_days.append(saturday)
 
     start_dt = datetime.combine(week_days[0], datetime.min.time())
     end_dt   = datetime.combine(week_days[-1], datetime.max.time())
