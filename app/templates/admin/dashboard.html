@@ -80,9 +80,15 @@
   <form class="d-flex align-items-center gap-2 flex-wrap" method="get" action="{{ url_for('admin.reservations_export') }}">
     <input type="date" name="date" class="form-control form-control-sm"
            min="{{ week_days[0].strftime('%Y-%m-%d') }}"
-           max="{{ week_days[4].strftime('%Y-%m-%d') }}"
+           max="{{ week_days[-1].strftime('%Y-%m-%d') }}"
            value="{{ tomorrow.strftime('%Y-%m-%d') }}"
            required style="width:150px">
+    <select name="team_id" class="form-select form-select-sm" style="width:160px">
+      <option value="">所有队伍</option>
+      {% for t in all_teams %}
+      <option value="{{ t.id }}">{{ t.name }}</option>
+      {% endfor %}
+    </select>
     <button type="submit" class="btn btn-success btn-sm text-nowrap">📥 下载预约表</button>
   </form>
 </div>
