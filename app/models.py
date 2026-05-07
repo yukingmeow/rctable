@@ -76,7 +76,8 @@ class Machine(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(64), unique=True, nullable=False)
-    model = db.Column(db.String(20), default="G2", nullable=False)  # 机器型号，都是 G2
+    model = db.Column(db.String(20), default="G2", nullable=False)
+    count = db.Column(db.Integer, default=1, nullable=False)  # 该型号可用机器总数
     description = db.Column(db.Text)
 
     def available_count_at(self, start_time):
@@ -89,7 +90,7 @@ class Machine(db.Model):
             )
             .count()
         )
-        return max(0, 1 - booked)
+        return max(0, self.count - booked)
 
     def __repr__(self):
         return f"<Machine {self.name} ({self.model})>"

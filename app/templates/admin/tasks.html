@@ -15,7 +15,7 @@
       <tr>
         <td class="text-muted">{{ task.order_num }}</td>
         <td>{{ task.name }}</td>
-        <td>{{ task.machine.name }} <small class="text-muted">({{ task.machine.model }})</small></td>
+        <td>{{ task.machine.model }}</td>
         <td>{% if task.difficulty == 'simple' %}<span class="badge bg-info text-dark">简单</span>{% else %}<span class="badge bg-warning text-dark">中等</span>{% endif %}</td>
         <td class="text-muted small">{{ (task.description or '-') | truncate(40) }}</td>
         <td>

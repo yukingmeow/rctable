@@ -1,17 +1,17 @@
 {% extends "admin/base.html" %}
-{% block title %}机器管理 - RC ICRA 管理后台{% endblock %}
+{% block title %}机型管理 - RC ICRA 管理后台{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h2>🤖 机器管理</h2>
-  <a href="{{ url_for('admin.machine_create') }}" class="btn btn-success">+ 新增机器</a>
+  <h2>🤖 机型管理</h2>
+  <a href="{{ url_for('admin.machine_create') }}" class="btn btn-success">+ 新增机型</a>
 </div>
 <div class="row g-3">
   {% for machine in machines %}
   <div class="col-md-6">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <strong>{{ machine.name }}</strong>
-        <span class="badge bg-info text-dark">{{ machine.model }}</span>
+        <strong>{{ machine.model }}</strong>
+        <span class="badge bg-info text-dark">共 {{ machine.count }} 台</span>
       </div>
       <div class="card-body">
         <p class="text-muted small mb-2">{{ machine.description or '暂无描述' }}</p>
@@ -21,7 +21,7 @@
     </div>
   </div>
   {% else %}
-  <div class="col-12"><p class="text-muted">暂无机器，请先添加</p></div>
+  <div class="col-12"><p class="text-muted">暂无机型，请先添加</p></div>
   {% endfor %}
 </div>
 {% endblock %}

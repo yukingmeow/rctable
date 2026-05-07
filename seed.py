@@ -15,13 +15,12 @@ from app.extensions import db
 from app.models import AdminUser, Team, Machine, Task, Reservation
 
 MACHINES = [
-    {"name": "G2-1", "model": "G2", "description": "操作机器人 G2 #1"},
-    {"name": "G2-2", "model": "G2", "description": "操作机器人 G2 #2"},
+    {"name": "G2", "model": "G2", "count": 2, "description": "操作机器人 G2，共 2 台"},
 ]
 
 TASKS = [
-    {"name": "简单任务：取一个物品", "difficulty": "simple", "machine_name": "G2-1", "order_num": 1},
-    {"name": "中等任务：取两个物品", "difficulty": "medium", "machine_name": "G2-2", "order_num": 2},
+    {"name": "简单任务：取一个物品", "difficulty": "simple", "machine_name": "G2", "order_num": 1},
+    {"name": "中等任务：取两个物品", "difficulty": "medium", "machine_name": "G2", "order_num": 2},
 ]
 
 SAMPLE_TEAMS = ["Alpha队", "Beta队", "Gamma队", "Delta队", "Epsilon队"]
@@ -46,6 +45,7 @@ def seed_machines(app):
             existing = Machine.query.filter_by(name=data["name"]).first()
             if existing:
                 existing.model = data["model"]
+                existing.count = data["count"]
                 existing.description = data["description"]
                 updated += 1
             else:

@@ -425,21 +425,20 @@ def reservations_export():
     thin = Side(style="thin", color="BBBBBB")
     cell_border    = Border(left=thin, right=thin, top=thin, bottom=thin)
 
-    headers = ["任务名称", "机器", "难度"] + [f"{h}:00~{h+2}:00" for h in TIME_SLOTS]
+    headers = ["任务名称", "难度"] + [f"{h}:00~{h+2}:00" for h in TIME_SLOTS]
     for col, title in enumerate(headers, start=1):
         cell = ws.cell(row=1, column=col, value=title)
         cell.font = header_font
-        cell.fill = header_fill_t if col <= 3 else header_fill_s
+        cell.fill = header_fill_t if col <= 2 else header_fill_s
         cell.alignment = center_align
         cell.border = cell_border
 
     for row_idx, task in enumerate(all_tasks, start=2):
         difficulty_label = "简单" if task.difficulty == "simple" else "中等"
         ws.cell(row=row_idx, column=1, value=task.name).alignment = left_align
-        ws.cell(row=row_idx, column=2, value=f"{task.machine.name} ({task.machine.model})").alignment = center_align
-        ws.cell(row=row_idx, column=3, value=difficulty_label).alignment = center_align
+        ws.cell(row=row_idx, column=2, value=difficulty_label).alignment = center_align
 
-        for col_idx, hour in enumerate(TIME_SLOTS, start=4):
+        for col_idx, hour in enumerate(TIME_SLOTS, start=3):
             teams = res_index[task.id].get(hour, [])
             ws.cell(row=row_idx, column=col_idx, value="\n".join(teams) if teams else "")
             ws.cell(row=row_idx, column=col_idx).alignment = center_align
@@ -449,13 +448,12 @@ def reservations_export():
             ws.cell(row=row_idx, column=col).fill = row_fill
             ws.cell(row=row_idx, column=col).border = cell_border
 
-    ws.column_dimensions["A"].width = 22
-    ws.column_dimensions["B"].width = 16
-    ws.column_dimensions["C"].width = 8
-    for i, _ in enumerate(TIME_SLOTS, start=4):
+    ws.column_dimensions["A"].width = 26
+    ws.column_dimensions["B"].width = 8
+    for i, _ in enumerate(TIME_SLOTS, start=3):
         ws.column_dimensions[get_column_letter(i)].width = 20
     ws.row_dimensions[1].height = 22
-    ws.freeze_panes = "D2"
+    ws.freeze_panes = "C2"
 
     buf = io.BytesIO()
     wb.save(buf)
@@ -478,14 +476,17 @@ def machines():
 @admin_required
 def machine_create():
     if request.method == "POST":
+        model = request.form.get("model", "").strip()
+        count = int(request.form.get("count", 1))
         machine = Machine(
-            name=request.form.get("name", "").strip(),
-            model=request.form.get("model", "G2").strip(),
+            name=model,
+            model=model,
+            count=count,
             description=request.form.get("description", "").strip(),
         )
         db.session.add(machine)
         db.session.commit()
-        flash("机器已添加", "success")
+        flash("机型已添加", "success")
         return redirect(url_for("admin.machines"))
     return render_template("admin/machine_form.html", machine=None)
 
@@ -495,11 +496,13 @@ def machine_create():
 def machine_edit(machine_id):
     machine = Machine.query.get_or_404(machine_id)
     if request.method == "POST":
-        machine.name = request.form.get("name", "").strip()
-        machine.model = request.form.get("model", "G2").strip()
+        model = request.form.get("model", "").strip()
+        machine.name = model
+        machine.model = model
+        machine.count = int(request.form.get("count", 1))
         machine.description = request.form.get("description", "").strip()
         db.session.commit()
-        flash("机器已更新", "success")
+        flash("机型已更新", "success")
         return redirect(url_for("admin.machines"))
     return render_template("admin/machine_form.html", machine=machine)
 
