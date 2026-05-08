@@ -8,7 +8,7 @@ from app.utils import team_required
 
 BEIJING_TZ = timezone(timedelta(hours=8))
 
-BYPASS_BOOKING_WINDOW = os.getenv("BYPASS_BOOKING_WINDOW", "0") == "1"
+BYPASS_BOOKING_WINDOW = os.getenv("BYPASS_BOOKING_WINDOW", "1") == "1"
 
 bp = Blueprint("reservation", __name__, url_prefix="/reservations")
 
@@ -118,26 +118,35 @@ def create(task_id):
                     "reservation/form.html", task=task, machine=machine, team=g.team
                 )
 
-            # 规则 3: 每台机器每时段只能一个队伍
-            if machine.available_count_at(start_time) <= 0:
-                flash(f"该时段「{machine.name}」已被其他队伍预约，请选择其他时间", "danger")
-                return render_template(
-                    "reservation/form.html", task=task, machine=machine, team=g.team
-                )
+            # 规则 3: 同一任务每时段只能一个队伍
+            task_booked = Reservation.query.filter_by(
+                task_id=task.id,
+                start_time=start_time,
+                status="confirmed",
+            ).count()
+            if task_booked > 0:
+                flash(f"该时段「{task.name}」已被其他队伍预约，请选择其他时间", "danger")
+                return redirect(url_for("main.index"))
 
             reservation = Reservation(
                 team_id=g.team.id,
                 task_id=task.id,
                 start_time=start_time,
                 notes=request.form.get("notes", "").strip(),
+                created_by=g.team.name,
             )
             db.session.add(reservation)
 
             # flush 后二次校验，防止并发击穿
             db.session.flush()
-            if machine.available_count_at(start_time) < 0:
+            task_booked_after = Reservation.query.filter_by(
+                task_id=task.id,
+                start_time=start_time,
+                status="confirmed",
+            ).count()
+            if task_booked_after > 1:
                 db.session.rollback()
-                flash("预约失败：该时段机器已被抢占，请刷新后重试", "warning")
+                flash("预约失败：该时段任务已被抢占，请刷新后重试", "warning")
                 return redirect(url_for("main.index"))
 
             db.session.commit()

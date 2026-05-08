@@ -105,6 +105,7 @@ class Reservation(db.Model):
     start_time = db.Column(db.DateTime, nullable=False)
     status = db.Column(db.String(20), default="confirmed", nullable=False)
     notes = db.Column(db.Text)
+    created_by = db.Column(db.String(128))  # 创建人（队伍名或管理员用户名）
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     __table_args__ = (

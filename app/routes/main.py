@@ -66,7 +66,7 @@ def index():
     all_tasks = sorted(Task.query.all(), key=lambda t: t.order_num)
     machines = Machine.query.all()
 
-    # 每时段已预约的 task_id 集合
+    # 每时段已预约的 task_id 集合（仅本队，用于显示本队预约）
     slot_booked = {
         f"{d.strftime('%Y-%m-%d')}_{hour}": [r.task_id for r in res_list]
         for (d, hour), res_list in res_map.items()
@@ -76,6 +76,20 @@ def index():
     team_booked_slots = {
         f"{d.strftime('%Y-%m-%d')}_{hour}": True
         for (d, hour) in res_map.keys()
+    }
+
+    # 全局：所有队伍本周已预约的 task_id（用于判断任务是否还可预约）
+    all_week_res = (
+        Reservation.query.filter_by(status="confirmed")
+        .filter(Reservation.start_time >= start_dt, Reservation.start_time <= end_dt)
+        .all()
+    )
+    all_res_map = defaultdict(list)
+    for r in all_week_res:
+        all_res_map[(r.start_time.date(), r.start_time.hour)].append(r)
+    all_slot_booked = {
+        f"{d.strftime('%Y-%m-%d')}_{hour}": [r.task_id for r in res_list]
+        for (d, hour), res_list in all_res_map.items()
     }
 
     return render_template(
@@ -90,6 +104,7 @@ def index():
         all_tasks=all_tasks,
         machines=machines,
         slot_booked=slot_booked,
+        all_slot_booked=all_slot_booked,
         team_booked_slots=team_booked_slots,
         can_book=can_book,
         bookable_dates=bookable_dates,

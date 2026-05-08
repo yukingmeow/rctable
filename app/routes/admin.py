@@ -86,6 +86,7 @@ def dashboard():
         admin_res_map[key].sort(key=lambda r: (r.task.order_num, r.team.name))
 
     time_slots = [10, 13, 15, 17]
+    all_tasks = sorted(Task.query.all(), key=lambda t: t.order_num)
     all_teams = Team.query.filter_by(is_active=True).order_by(Team.name).all()
     booked_teams = (
         Team.query
@@ -122,6 +123,7 @@ def dashboard():
         week_offset=week_offset,
         time_slots=time_slots,
         admin_res_map=admin_res_map,
+        all_tasks=all_tasks,
         all_teams=all_teams,
         booked_teams=booked_teams,
         tomorrow=tomorrow,
@@ -286,6 +288,7 @@ def reservation_create():
         task_id=task_id,
         start_time=start_time,
         notes=notes,
+        created_by=f"[管理员] {current_user.username}",
     )
     db.session.add(reservation)
     db.session.commit()

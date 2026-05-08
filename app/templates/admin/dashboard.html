@@ -92,7 +92,7 @@
     <button type="submit" class="btn btn-success btn-sm text-nowrap">📥 下载预约表</button>
   </form>
 </div>
-<p class="text-muted small mb-3">按任务分组显示</p>
+<p class="text-muted small mb-3">按时间段显示</p>
 <style>
   .admin-schedule { border-collapse: collapse; font-size: .8rem; }
   .admin-schedule th, .admin-schedule td { border: 2px solid #dee2e6 !important; min-width: 100px; }
@@ -106,7 +106,7 @@
         <th style="min-width:110px;width:110px">时间段</th>
         {% for d in week_days %}
         <th>
-          周{{ ['一','二','三','四','五'][loop.index0] }}<br>
+          周{{ ['一','二','三','四','五','六'][loop.index0] }}<br>
           <small class="fw-normal">{{ d.strftime('%m/%d') }}</small>
         </th>
         {% endfor %}

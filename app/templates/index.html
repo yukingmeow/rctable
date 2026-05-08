@@ -127,16 +127,16 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <p class="text-muted mb-4" id="modalSlotInfo"></p>
+        <p class="text-muted mb-3" id="modalSlotInfo"></p>
         <div class="d-flex gap-3">
           {% if simple_task %}
           <form method="post" id="simpleForm"
                 action="{{ url_for('reservation.create', task_id=simple_task.id) }}"
                 class="flex-fill">
             <input type="hidden" name="start_time" id="simpleStartTime">
-            <button type="submit" class="btn btn-info w-100 py-4">
+            <button type="submit" id="simpleBtn" class="btn btn-info w-100 py-4">
               <div class="fs-5 fw-bold">🟢 简单任务</div>
-              <div class="small mt-2 opacity-75">取一个物品</div>
+              <div class="small mt-2 opacity-75" id="simpleDesc">取一个物品</div>
             </button>
           </form>
           {% endif %}
@@ -145,9 +145,9 @@
                 action="{{ url_for('reservation.create', task_id=medium_task.id) }}"
                 class="flex-fill">
             <input type="hidden" name="start_time" id="mediumStartTime">
-            <button type="submit" class="btn btn-warning w-100 py-4">
+            <button type="submit" id="mediumBtn" class="btn btn-warning w-100 py-4">
               <div class="fs-5 fw-bold">🟡 中等任务</div>
-              <div class="small mt-2 opacity-75">取两个物品</div>
+              <div class="small mt-2 opacity-75" id="mediumDesc">取两个物品</div>
             </button>
           </form>
           {% endif %}
@@ -158,16 +158,42 @@
 </div>
 
 <script>
+const allSlotBooked = {{ all_slot_booked | tojson }};
+const simpleTaskId = {{ simple_task.id if simple_task else 'null' }};
+const mediumTaskId = {{ medium_task.id if medium_task else 'null' }};
+
 document.getElementById('bookingModal').addEventListener('show.bs.modal', function(event) {
   const btn = event.relatedTarget;
   const d = btn.dataset.date;
   const h = String(btn.dataset.hour).padStart(2, '0');
   const startTime = d + 'T' + h + ':00';
-  document.getElementById('modalSlotInfo').textContent = '预约时段：' + d + '  ' + h + ':00 ~ ' + (parseInt(h) + 2) + ':00';
+  const slotKey = d + '_' + btn.dataset.hour;
+  const bookedTaskIds = allSlotBooked[slotKey] || [];
+
+  document.getElementById('modalSlotInfo').textContent = '预约时段：' + d + ' ' + h + ':00 ~ ' + (parseInt(h) + 2) + ':00';
+
   const si = document.getElementById('simpleStartTime');
   const mi = document.getElementById('mediumStartTime');
   if (si) si.value = startTime;
   if (mi) mi.value = startTime;
+
+  const simpleBtn = document.getElementById('simpleBtn');
+  const mediumBtn = document.getElementById('mediumBtn');
+
+  if (simpleBtn) {
+    const full = bookedTaskIds.includes(simpleTaskId);
+    simpleBtn.disabled = full;
+    simpleBtn.classList.toggle('btn-info', !full);
+    simpleBtn.classList.toggle('btn-secondary', full);
+    document.getElementById('simpleDesc').textContent = full ? '该时段已约满' : '取一个物品';
+  }
+  if (mediumBtn) {
+    const full = bookedTaskIds.includes(mediumTaskId);
+    mediumBtn.disabled = full;
+    mediumBtn.classList.toggle('btn-warning', !full);
+    mediumBtn.classList.toggle('btn-secondary', full);
+    document.getElementById('mediumDesc').textContent = full ? '该时段已约满' : '取两个物品';
+  }
 });
 </script>
 {% endblock %}
