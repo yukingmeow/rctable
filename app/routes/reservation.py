@@ -8,7 +8,7 @@ from app.utils import team_required
 
 BEIJING_TZ = timezone(timedelta(hours=8))
 
-BYPASS_BOOKING_WINDOW = os.getenv("BYPASS_BOOKING_WINDOW", "1") == "1"
+BYPASS_BOOKING_WINDOW = os.getenv("BYPASS_BOOKING_WINDOW", "0") == "1"
 
 bp = Blueprint("reservation", __name__, url_prefix="/reservations")
 
