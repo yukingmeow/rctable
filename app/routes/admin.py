@@ -297,15 +297,6 @@ def reservation_create():
         flash(f"「{team.name}」已用尽 6 个配额", "warning")
         return redirect(url_for("admin.reservations"))
 
-    # 清除该队伍同一时段的已取消记录（避免 unique constraint 冲突）
-    # 先 flush 删除，确保 DB 执行顺序为 DELETE → INSERT
-    stale_cancelled = Reservation.query.filter_by(
-        team_id=team_id, start_time=start_time, status="cancelled"
-    ).first()
-    if stale_cancelled:
-        db.session.delete(stale_cancelled)
-        db.session.flush()
-
     reservation = Reservation(
         team_id=team_id,
         task_id=task_id,
@@ -368,16 +359,6 @@ def reservation_edit(res_id):
         if confirmed_conflict:
             flash(f"「{team.name}」在该时段已有有效预约「{task.name}」", "warning")
             return redirect(url_for("admin.reservations"))
-
-        stale = Reservation.query.filter(
-            Reservation.id != res_id,
-            Reservation.team_id == team_id,
-            Reservation.start_time == new_start_time,
-            Reservation.status == "cancelled",
-        ).first()
-        if stale:
-            db.session.delete(stale)
-            db.session.flush()
 
     res.team_id = team_id
     res.task_id = task_id

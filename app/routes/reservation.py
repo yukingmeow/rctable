@@ -128,15 +128,6 @@ def create(task_id):
                 flash(f"该时段「{task.name}」已被其他队伍预约，请选择其他时间", "danger")
                 return redirect(url_for("main.index"))
 
-            # 清除本队同一时段的已取消记录，避免 unique constraint 冲突
-            # 必须先 flush 删除操作，确保 DB 执行顺序为 DELETE → INSERT
-            stale = Reservation.query.filter_by(
-                team_id=g.team.id, start_time=start_time, status="cancelled"
-            ).first()
-            if stale:
-                db.session.delete(stale)
-                db.session.flush()
-
             reservation = Reservation(
                 team_id=g.team.id,
                 task_id=task.id,

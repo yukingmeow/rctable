@@ -1,6 +1,7 @@
 import secrets
 from datetime import datetime
 from flask_login import UserMixin
+from sqlalchemy import Index, text
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.extensions import db, login_manager
 
@@ -109,8 +110,19 @@ class Reservation(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     __table_args__ = (
-        db.UniqueConstraint("team_id", "task_id", "start_time", name="uq_team_task_slot"),
-        db.UniqueConstraint("team_id", "start_time", name="uq_team_slot"),
+        # 仅对 confirmed 记录生效的偏函数索引，允许 cancelled 历史记录共存
+        Index(
+            "uq_team_task_slot",
+            "team_id", "task_id", "start_time",
+            unique=True,
+            sqlite_where=text("status = 'confirmed'"),
+        ),
+        Index(
+            "uq_team_slot",
+            "team_id", "start_time",
+            unique=True,
+            sqlite_where=text("status = 'confirmed'"),
+        ),
     )
 
     def __repr__(self):
