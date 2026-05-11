@@ -129,11 +129,13 @@ def create(task_id):
                 return redirect(url_for("main.index"))
 
             # 清除本队同一时段的已取消记录，避免 unique constraint 冲突
+            # 必须先 flush 删除操作，确保 DB 执行顺序为 DELETE → INSERT
             stale = Reservation.query.filter_by(
                 team_id=g.team.id, start_time=start_time, status="cancelled"
             ).first()
             if stale:
                 db.session.delete(stale)
+                db.session.flush()
 
             reservation = Reservation(
                 team_id=g.team.id,
