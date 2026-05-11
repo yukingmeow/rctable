@@ -85,6 +85,19 @@ def dashboard():
     for key in admin_res_map:
         admin_res_map[key].sort(key=lambda r: (r.task.order_num, r.team.name))
 
+    # 按日期聚合当天有预约的队伍（供导出下拉框使用）
+    _date_team_seen = {}
+    for r in all_week_res:
+        d = r.start_time.strftime('%Y-%m-%d')
+        if d not in _date_team_seen:
+            _date_team_seen[d] = {}
+        _date_team_seen[d][r.team_id] = r.team.name
+    date_team_map = {
+        d: sorted([{"id": tid, "name": name} for tid, name in teams.items()],
+                  key=lambda x: x["name"])
+        for d, teams in _date_team_seen.items()
+    }
+
     time_slots = [10, 13, 15, 17]
     all_tasks = sorted(Task.query.all(), key=lambda t: t.order_num)
     all_teams = Team.query.filter_by(is_active=True).order_by(Team.name).all()
@@ -126,6 +139,7 @@ def dashboard():
         all_tasks=all_tasks,
         all_teams=all_teams,
         booked_teams=booked_teams,
+        date_team_map=date_team_map,
         tomorrow=tomorrow,
         today=today,
         today_stats=today_stats,
@@ -283,6 +297,13 @@ def reservation_create():
         flash(f"「{team.name}」已用尽 6 个配额", "warning")
         return redirect(url_for("admin.reservations"))
 
+    # 清除该队伍同一时段的已取消记录（避免 unique constraint 冲突）
+    stale_cancelled = Reservation.query.filter_by(
+        team_id=team_id, start_time=start_time, status="cancelled"
+    ).first()
+    if stale_cancelled:
+        db.session.delete(stale_cancelled)
+
     reservation = Reservation(
         team_id=team_id,
         task_id=task_id,
@@ -349,7 +370,6 @@ def reservation_edit(res_id):
         stale = Reservation.query.filter(
             Reservation.id != res_id,
             Reservation.team_id == team_id,
-            Reservation.task_id == task_id,
             Reservation.start_time == new_start_time,
             Reservation.status == "cancelled",
         ).first()

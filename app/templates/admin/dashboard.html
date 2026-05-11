@@ -77,17 +77,14 @@
       {% endif %}
     </div>
   </div>
-  <form class="d-flex align-items-center gap-2 flex-wrap" method="get" action="{{ url_for('admin.reservations_export') }}">
-    <input type="date" name="date" class="form-control form-control-sm"
+  <form class="d-flex align-items-center gap-2 flex-wrap" method="get" action="{{ url_for('admin.reservations_export') }}" target="_blank">
+    <input type="date" id="exportDate" name="date" class="form-control form-control-sm"
            min="{{ week_days[0].strftime('%Y-%m-%d') }}"
            max="{{ week_days[-1].strftime('%Y-%m-%d') }}"
            value="{{ tomorrow.strftime('%Y-%m-%d') }}"
            required style="width:150px">
-    <select name="team_id" class="form-select form-select-sm" style="width:160px">
+    <select id="exportTeam" name="team_id" class="form-select form-select-sm" style="width:160px">
       <option value="">所有队伍</option>
-      {% for t in booked_teams %}
-      <option value="{{ t.id }}">{{ t.name }}</option>
-      {% endfor %}
     </select>
     <button type="submit" class="btn btn-success btn-sm text-nowrap">📥 下载预约表</button>
   </form>
@@ -157,4 +154,28 @@
     </tbody>
   </table>
 </div>
+
+{% block scripts %}
+<script>
+const dateTeamMap = {{ date_team_map | tojson }};
+const exportDate = document.getElementById('exportDate');
+const exportTeam = document.getElementById('exportTeam');
+
+function updateExportTeams() {
+  const teams = dateTeamMap[exportDate.value] || [];
+  const prev = exportTeam.value;
+  exportTeam.innerHTML = '<option value="">所有队伍</option>';
+  teams.forEach(t => {
+    const opt = document.createElement('option');
+    opt.value = t.id;
+    opt.textContent = t.name;
+    if (String(t.id) === prev) opt.selected = true;
+    exportTeam.appendChild(opt);
+  });
+}
+
+exportDate.addEventListener('change', updateExportTeams);
+updateExportTeams();
+</script>
+{% endblock %}
 {% endblock %}
