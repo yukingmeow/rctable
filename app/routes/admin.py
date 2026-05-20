@@ -44,7 +44,7 @@ def logout():
 @bp.route("/")
 @admin_required
 def dashboard():
-    from datetime import datetime, timedelta, date
+    from datetime import datetime, timedelta, date, timezone
     from collections import defaultdict
 
     total_teams = Team.query.count()
@@ -66,7 +66,7 @@ def dashboard():
         monday += timedelta(weeks=1)
     monday += timedelta(weeks=week_offset)
     week_days = [monday + timedelta(days=i) for i in range(5)]
-    from app.routes.reservation import SPECIAL_WORKDAYS
+    from app.routes.reservation import SPECIAL_WORKDAYS, HOLIDAYS, DEADLINE, TIME_SLOTS as _TIME_SLOTS
     saturday = monday + timedelta(days=5)
     if saturday in SPECIAL_WORKDAYS:
         week_days.append(saturday)
@@ -125,6 +125,48 @@ def dashboard():
     today_stats = _day_stats(today)
     tomorrow_stats = _day_stats(tomorrow)
 
+    # ── 队伍配额统计 ────────────────────────────────────────────────────────
+    all_teams_quota = []
+    for team in Team.query.order_by(Team.name).all():
+        used = team.get_used_quota()
+        remaining = team.get_remaining_quota()
+        all_teams_quota.append({
+            "team": team,
+            "used": used,
+            "remaining": remaining,
+            "total": team.total_quota,
+        })
+    total_remaining_quota = sum(q["remaining"] for q in all_teams_quota)
+
+    # ── 截止 5/25 19:00 剩余评测时段数 ────────────────────────────────────
+    BEIJING_TZ = timezone(timedelta(hours=8))
+    now_bj = datetime.now(BEIJING_TZ).replace(tzinfo=None)  # naive beijing time
+
+    def _is_valid_day(d):
+        if d in SPECIAL_WORKDAYS:
+            return True
+        return d.weekday() < 5 and d not in HOLIDAYS
+
+    remaining_slots_total = 0
+    cur = today
+    while cur <= DEADLINE:
+        if _is_valid_day(cur):
+            for h in _TIME_SLOTS:
+                slot_dt = datetime(cur.year, cur.month, cur.day, h, 0, 0)
+                if slot_dt > now_bj:
+                    remaining_slots_total += 1
+        cur += timedelta(days=1)
+
+    # 未来时段中已确认的预约数
+    deadline_end = datetime(DEADLINE.year, DEADLINE.month, DEADLINE.day, 19, 0, 0)
+    booked_in_future = Reservation.query.filter(
+        Reservation.status == "confirmed",
+        Reservation.start_time > now_bj,
+        Reservation.start_time <= deadline_end,
+    ).count()
+
+    slot_gap = remaining_slots_total - booked_in_future
+
     return render_template(
         "admin/dashboard.html",
         total_teams=total_teams,
@@ -144,6 +186,12 @@ def dashboard():
         today=today,
         today_stats=today_stats,
         tomorrow_stats=tomorrow_stats,
+        all_teams_quota=all_teams_quota,
+        total_remaining_quota=total_remaining_quota,
+        remaining_slots_total=remaining_slots_total,
+        booked_in_future=booked_in_future,
+        slot_gap=slot_gap,
+        deadline=DEADLINE,
     )
 
 
