@@ -286,13 +286,7 @@ def reservation_create():
         flash(f"「{team.name}」该时段已预约了「{existing_slot.task.name}」", "warning")
         return redirect(url_for("admin.reservations"))
 
-    # 每台机器每时段只能一个队伍
-    machine = task.machine
-    if machine.available_count_at(start_time) <= 0:
-        flash(f"该时段「{machine.name}」已被其他队伍预约", "danger")
-        return redirect(url_for("admin.reservations"))
-
-    # 配额检查
+    # 配额检查（后台不受机器数量限制，但仍扣除队伍配额）
     if team.get_remaining_quota() <= 0:
         flash(f"「{team.name}」已用尽 6 个配额", "warning")
         return redirect(url_for("admin.reservations"))
